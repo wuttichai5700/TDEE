@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TDEE Huai Yot - เครื่องคำนวณพลังงาน</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- html2canvas for saving results as image -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Custom Styles -->
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Style for search suggestions */
+        #search-suggestions {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Main Container -->
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <img src="https://placehold.co/150x150/22c55e/ffffff?text=HYH" alt="โลโก้โรงพยาบาลห้วยยอด" class="mx-auto mb-4 h-24 w-24 rounded-full object-cover shadow-md" onerror="this.onerror=null;this.src='https://placehold.co/150x150/cccccc/ffffff?text=Error';">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-600">TDEE Calculator</h1>
+            <p class="text-gray-600 mt-2">โปรแกรมคำนวณพลังงานและสารอาหารเพื่อสุขภาพ โรงพยาบาลห้วยยอด</p>
+        </header>
+
+        <!-- Calculator Form Card -->
+        <div id="calculator-form" class="bg-white p-6 md:p-8 rounded-2xl shadow-lg transition-all duration-500">
+            <form id="tdee-form">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Form fields... -->
+                    <div>
+                        <label for="fullname" class="block text-sm font-medium text-gray-700 mb-1">ชื่อ-นามสกุล</label>
+                        <div class="relative">
+                            <i class="fa fa-user absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="fullname" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="กรอกชื่อ-นามสกุล" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700 mb-1">เพศ</label>
+                        <select id="gender" class="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" required>
+                            <option value="" disabled selected>เลือกเพศ</option>
+                            <option value="male">ชาย</option>
+                            <option value="female">หญิง</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="age" class="block text-sm font-medium text-gray-700 mb-1">อายุ (ปี)</label>
+                        <input type="number" id="age" class="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="กรอกอายุ" required>
+                    </div>
+                    <div>
+                        <label for="weight" class="block text-sm font-medium text-gray-700 mb-1">น้ำหนัก (กก.)</label>
+                        <input type="number" id="weight" class="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="กรอกน้ำหนัก" required>
+                    </div>
+                    <div>
+                        <label for="height" class="block text-sm font-medium text-gray-700 mb-1">ส่วนสูง (ซม.)</label>
+                        <input type="number" id="height" class="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="กรอกส่วนสูง" required>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="activity" class="block text-sm font-medium text-gray-700 mb-1">กิจกรรมทางกาย</label>
+                        <select id="activity" class="w-full py-2 px-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" required>
+                            <option value="" disabled selected>เลือกกิจกรรม</option>
+                            <option value="1.2">นั่งทำงาน ไม่ได้ออกกำลังกายเลย</option>
+                            <option value="1.375">ออกกำลังกายเล็กน้อย (1-3 วัน/สัปดาห์)</option>
+                            <option value="1.55">ออกกำลังกายปานกลาง (3-5 วัน/สัปดาห์)</option>
+                            <option value="1.725">ออกกำลังกายหนัก (6-7 วัน/สัปดาห์)</option>
+                            <option value="1.9">ออกกำลังกายหนักมาก (ทุกวัน เช้า-เย็น)</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="w-full mt-8 bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-colors duration-300 flex items-center justify-center gap-2">
+                    <i class="fa fa-calculator"></i> คำนวณ
+                </button>
+            </form>
+        </div>
+
+        <!-- Results Card (Initially Hidden) -->
+        <div id="results-card" class="hidden bg-white mt-8 p-6 md:p-8 rounded-2xl shadow-lg">
+            <div id="results-content">
+                <!-- Results Header, Metrics, BMR/TDEE, Macros, etc. -->
+                 <div class="flex flex-col sm:flex-row items-center gap-4 border-b pb-4 mb-4">
+                    <img src="https://placehold.co/100x100/22c55e/ffffff?text=HYH" alt="TDEE HYH Logo" class="h-20 w-20 rounded-full object-cover" onerror="this.onerror=null;this.src='https://placehold.co/100x100/cccccc/ffffff?text=Error';">
+                    <div>
+                        <h2 class="text-2xl font-bold text-center sm:text-left">ผลลัพธ์การคำนวณ</h2>
+                        <p class="text-gray-600 text-center sm:text-left">สำหรับ: <strong id="display-fullname" class="text-blue-600"></strong></p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center mb-6">
+                    <div class="bg-gray-50 p-4 rounded-lg"><p class="text-sm text-gray-500">น้ำหนัก</p><p id="display-weight" class="text-xl font-bold"></p></div>
+                    <div class="bg-gray-50 p-4 rounded-lg"><p class="text-sm text-gray-500">ส่วนสูง</p><p id="display-height" class="text-xl font-bold"></p></div>
+                    <div class="bg-gray-50 p-4 rounded-lg"><p class="text-sm text-gray-500">BMI</p><p id="bmi-result" class="text-xl font-bold px-3 py-1 rounded-full"></p></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg"><p class="font-semibold">BMR (พลังงานพื้นฐาน)</p><p id="bmr-result" class="text-2xl font-bold text-blue-700"></p></div>
+                    <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg"><p class="font-semibold">TDEE (พลังงานที่ใช้ต่อวัน)</p><p id="tdee-result" class="text-2xl font-bold text-green-700"></p></div>
+                </div>
+                <h3 class="font-bold text-lg mb-2">สัดส่วนสารอาหารที่แนะนำ (Low Carb)</h3>
+                <div class="space-y-3 mb-6">
+                    <div class="p-4 rounded-lg bg-yellow-50"><p><strong>คาร์โบไฮเดรต (20%):</strong> <span id="carb-result" class="font-bold text-yellow-700"></span></p></div>
+                    <div class="p-4 rounded-lg bg-red-50"><p><strong>โปรตีน (30%):</strong> <span id="protein-result" class="font-bold text-red-700"></span></p></div>
+                    <div class="p-4 rounded-lg bg-indigo-50"><p><strong>ไขมัน (50%):</strong> <span id="fat-result" class="font-bold text-indigo-700"></span></p></div>
+                </div>
+                <h3 class="font-bold text-lg mb-2">ตัวอย่างสัดส่วนอาหาร/วัน</h3>
+                <div class="overflow-x-auto"><table class="w-full text-left border-collapse mb-6"><thead class="bg-gray-100"><tr><th class="p-3 font-semibold text-sm">หมวดอาหาร</th><th class="p-3 font-semibold text-sm text-center">จำนวน</th><th class="p-3 font-semibold text-sm">หน่วย</th></tr></thead><tbody id="food-suggestions" class="divide-y"></tbody></table></div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4"><div class="bg-green-50 text-green-800 p-4 rounded-lg border border-green-200"><h4 class="font-bold mb-2"><i class="fa fa-lightbulb mr-2"></i>คำแนะนำ</h4><ul class="list-disc list-inside text-sm space-y-1"><li>ควรรับประทานข้าวไม่เกิน <strong id="rice-scoops"></strong> ทัพพี/วัน</li><li>คาร์โบไฮเดรตไม่เกิน <strong id="carb-grams-adv"></strong> กรัม/วัน</li><li>อาหารที่คิดเป็นคาร์บ: <strong class="text-green-900">ข้าว, ผลไม้, นม, ของหวาน</strong></li></ul></div><div class="bg-blue-50 text-blue-800 p-4 rounded-lg border border-blue-200"><h4 class="font-bold mb-2"><i class="fa fa-check-circle mr-2"></i>เหมาะสำหรับ</h4><p class="text-sm">ผู้ป่วยเบาหวาน, ผู้ที่ต้องการลดน้ำหนัก (ควรปรึกษาแพทย์)</p></div><div class="bg-red-50 text-red-800 p-4 rounded-lg border border-red-200"><h4 class="font-bold mb-2"><i class="fa fa-times-circle mr-2"></i>ไม่เหมาะสำหรับ</h4><p class="text-sm">ผู้ป่วยโรคไตเรื้อรัง, โรคหลอดเลือดหัวใจ/สมอง, ไขมันในเลือดสูง</p></div></div>
+            </div>
+            
+            <!-- NEW: Food Search and Selection Section -->
+            <div id="food-selection-section" class="mt-8 border-t pt-6">
+                <h3 class="font-bold text-xl mb-4 text-center">ค้นหาและเลือกเมนูอาหารของคุณ</h3>
+                
+                <!-- Search Input -->
+                <div class="relative mb-2">
+                    <i class="fa fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="food-search" placeholder="พิมพ์ค้นหาอาหาร (เช่น ข้าว, ไก่, แก้วมังกร)..." class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-full focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <!-- Search Suggestions Container -->
+                <div id="search-suggestions" class="bg-white border rounded-lg shadow-lg"></div>
+
+                <!-- Selected Food Details -->
+                <div id="selected-food-details" class="hidden mt-4 p-4 border rounded-lg flex flex-col md:flex-row items-center gap-4">
+                    <img id="food-image" src="" alt="Food Image" class="w-32 h-32 rounded-lg object-cover" onerror="this.onerror=null;this.src='https://placehold.co/128x128/cccccc/ffffff?text=No+Image';">
+                    <div class="flex-grow text-center md:text-left">
+                        <h4 id="food-name" class="font-bold text-lg"></h4>
+                        <div id="nutrition-info" class="text-sm text-gray-600"></div>
+                    </div>
+                    <button id="add-food-btn" class="w-full md:w-auto bg-green-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-600 transition-colors duration-300 flex items-center justify-center gap-2">
+                        <i class="fa fa-plus"></i> เลือกเมนู
+                    </button>
+                </div>
+
+                <!-- Selected Foods Table -->
+                <div id="selected-food-table-container" class="hidden mt-6">
+                    <h4 class="font-bold text-lg mb-2">อาหารที่คุณเลือก</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="p-3 font-semibold text-sm">อาหาร</th>
+                                    <th class="p-3 font-semibold text-sm text-center">พลังงาน</th>
+                                    <th class="p-3 font-semibold text-sm text-center">จำนวน</th>
+                                    <th class="p-3 font-semibold text-sm text-center">ลบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="selected-food-tbody" class="divide-y"></tbody>
+                            <tfoot class="bg-gray-200 font-bold">
+                                <tr>
+                                    <td class="p-3" colspan="1">รวมพลังงานทั้งหมด</td>
+                                    <td id="total-calories" class="p-3 text-center text-blue-600" colspan="3">0 kcal</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-8 flex flex-col sm:flex-row gap-4">
+                <button id="save-image-btn" class="flex-1 bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700 transition-colors duration-300 flex items-center justify-center gap-2">
+                    <i class="fa fa-save"></i> บันทึกผลลัพธ์เป็นภาพ
+                </button>
+                <button id="recalculate-btn" class="flex-1 bg-gray-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-600 transition-colors duration-300 flex items-center justify-center gap-2">
+                    <i class="fa fa-sync-alt"></i> คำนวณใหม่
+                </button>
+            </div>
+        </div>
+        
+        <div id="loading-indicator" class="hidden justify-center items-center mt-8"><div class="loader"></div><p class="ml-4 text-gray-600">กำลังบันทึกภาพ...</p></div>
+        <footer class="text-center mt-12 text-sm text-gray-500"><p>พัฒนาโดย งานประกันสุขภาพ ยุทธศาสตร์และสารสนเทศทางการแพทย์ โรงพยาบาลห้วยยอด</p><p><i class="fa fa-users"></i> จำนวนผู้เข้าชม: <span id="visitor-count" class="font-semibold">...</span> | <i class="fa fa-clock"></i> เข้าชมล่าสุด: <span id="last-visit-date" class="font-semibold">...</span></p></footer>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        const __app_id = 'tdee-hyh-app'; // Updated App ID
+        const __firebase_config = JSON.stringify({
+            apiKey: "AIzaSyAaEXIMuFL6UQVYUTjdZSRykyUgfPNvBWc",
+            authDomain: "tdee-krh.firebaseapp.com", // This might need to be changed for a new project
+            projectId: "tdee-krh", // This might need to be changed for a new project
+            storageBucket: "tdee-krh.appspot.com",
+            messagingSenderId: "224312019436",
+            appId: "1:224312019436:web:808818497e10f5243498c9"
+        });
+        const __initial_auth_token = undefined;
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        let db, auth;
+        try {
+            const firebaseConfig = JSON.parse(__firebase_config);
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            console.log("Firebase initialized successfully.");
+        } catch (error) {
+            console.error("Firebase initialization failed:", error);
+            document.getElementById('visitor-count').textContent = 'N/A';
+            document.getElementById('last-visit-date').textContent = 'N/A';
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                updateVisitorInfo();
+            } else {
+                signInAnonymously(auth).catch((error) => console.error("Anonymous sign-in failed:", error));
+            }
+        });
+
+        async function updateVisitorInfo() {
+            if (!db) return;
+            const statsRef = doc(db, "statistics", "visitorData");
+            try {
+                const docSnap = await getDoc(statsRef);
+                if (docSnap.exists()) {
+                    await updateDoc(statsRef, { count: increment(1), lastVisit: serverTimestamp() });
+                } else {
+                    await setDoc(statsRef, { count: 1, lastVisit: serverTimestamp() });
+                }
+            } catch (error) { console.error("Error updating visitor stats:", error); }
+            
+            onSnapshot(statsRef, (doc) => {
+                if (doc.exists()) {
+                    const data = doc.data();
+                    document.getElementById('visitor-count').textContent = data.count.toLocaleString('th-TH');
+                    if (data.lastVisit) {
+                        document.getElementById('last-visit-date').textContent = data.lastVisit.toDate().toLocaleString('th-TH');
+                    }
+                }
+            }, (error) => console.error("Error listening to visitor stats:", error));
+        }
+    </script>
+    
+    <!-- Main Application Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Element References ---
+            const form = document.getElementById('tdee-form');
+            const calculatorForm = document.getElementById('calculator-form');
+            const resultsCard = document.getElementById('results-card');
+            const recalculateBtn = document.getElementById('recalculate-btn');
+            const saveImageBtn = document.getElementById('save-image-btn');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const foodSearchInput = document.getElementById('food-search');
+            const searchSuggestionsContainer = document.getElementById('search-suggestions');
+            const selectedFoodDetails = document.getElementById('selected-food-details');
+            const addFoodBtn = document.getElementById('add-food-btn');
+            const selectedFoodTableContainer = document.getElementById('selected-food-table-container');
+            const selectedFoodTbody = document.getElementById('selected-food-tbody');
+            
+            // --- Food Database (Example) ---
+            const foodDatabase = [
+                { id: 1, name: 'แก้วมังกร', image: 'https://placehold.co/128x128/f472b6/ffffff?text=แก้วมังกร', calories: 45, carbs: 10, protein: 1, fat: 0.3 },
+                { id: 2, name: 'ข้าวสวย', image: 'https://placehold.co/128x128/f59e0b/ffffff?text=ข้าวสวย', calories: 130, carbs: 28, protein: 2.7, fat: 0.3 },
+                { id: 3, name: 'อกไก่ย่าง', image: 'https://placehold.co/128x128/a16207/ffffff?text=อกไก่ย่าง', calories: 165, carbs: 0, protein: 31, fat: 3.6 },
+                { id: 4, name: 'ไข่ต้ม', image: 'https://placehold.co/128x128/fef08a/000000?text=ไข่ต้ม', calories: 78, carbs: 0.6, protein: 6.3, fat: 5.3 },
+                { id: 5, name: 'สลัดผัก', image: 'https://placehold.co/128x128/22c55e/ffffff?text=สลัดผัก', calories: 50, carbs: 10, protein: 1.5, fat: 0.5 },
+                { id: 6, name: 'นมจืด', image: 'https://placehold.co/128x128/e0f2fe/000000?text=นมจืด', calories: 150, carbs: 12, protein: 8, fat: 8 },
+                { id: 7, name: 'ปลาทอด', image: 'https://placehold.co/128x128/60a5fa/ffffff?text=ปลาทอด', calories: 250, carbs: 5, protein: 22, fat: 15 },
+            ];
+            let currentSelectedFood = null;
+
+            // --- Event Listeners ---
+            form.addEventListener('submit', (e) => { e.preventDefault(); calculateTDEE(); });
+            recalculateBtn.addEventListener('click', resetCalculator);
+            saveImageBtn.addEventListener('click', captureAndDownload);
+            foodSearchInput.addEventListener('input', handleFoodSearch);
+            addFoodBtn.addEventListener('click', handleAddFood);
+            selectedFoodTbody.addEventListener('click', handleTableActions);
+
+            // --- Main Functions ---
+            function calculateTDEE() {
+                const fullname = document.getElementById('fullname').value;
+                const gender = document.getElementById('gender').value;
+                const age = parseInt(document.getElementById('age').value);
+                const height = parseInt(document.getElementById('height').value);
+                const weight = parseInt(document.getElementById('weight').value);
+                const activity = parseFloat(document.getElementById('activity').value);
+
+                if (!fullname || !gender || !age || !height || !weight || !activity) {
+                    alert('กรุณากรอกข้อมูลให้ครบทุกช่อง'); return;
+                }
+
+                let bmr = (gender === 'male')
+                    ? 88.362 + (13.397 * weight) + (4.799 * height) - (5.677 * age)
+                    : 447.593 + (9.247 * weight) + (3.098 * height) - (4.330 * age);
+                
+                const tdee = bmr * activity;
+                const bmi = weight / ((height / 100) ** 2);
+                
+                displayResults({
+                    fullname, weight, height, bmr, tdee, bmi,
+                    carbCalories: tdee * 0.20, proteinCalories: tdee * 0.30, fatCalories: tdee * 0.50,
+                    carbGrams: (tdee * 0.20) / 4, proteinGrams: (tdee * 0.30) / 4, fatGrams: (tdee * 0.50) / 9
+                });
+            }
+
+            function displayResults(data) {
+                // Display TDEE results...
+                document.getElementById('display-fullname').textContent = data.fullname;
+                document.getElementById('display-weight').textContent = `${data.weight} กก.`;
+                document.getElementById('display-height').textContent = `${data.height} ซม.`;
+                const bmiResultEl = document.getElementById('bmi-result');
+                bmiResultEl.textContent = data.bmi.toFixed(2);
+                bmiResultEl.className = 'text-xl font-bold px-3 py-1 rounded-full text-white ';
+                if (data.bmi < 18.5) { bmiResultEl.classList.add('bg-blue-400'); bmiResultEl.textContent += ' (ผอม)';}
+                else if (data.bmi < 23) { bmiResultEl.classList.add('bg-green-500'); bmiResultEl.textContent += ' (ปกติ)';}
+                else if (data.bmi < 25) { bmiResultEl.classList.add('bg-yellow-500'); bmiResultEl.textContent += ' (ท้วม)';}
+                else if (data.bmi < 30) { bmiResultEl.classList.add('bg-orange-500'); bmiResultEl.textContent += ' (อ้วน)';}
+                else { bmiResultEl.classList.add('bg-red-500'); bmiResultEl.textContent += ' (อ้วนมาก)';}
+                document.getElementById('bmr-result').textContent = `${data.bmr.toFixed(2)} kcal/วัน`;
+                document.getElementById('tdee-result').textContent = `${data.tdee.toFixed(2)} kcal/วัน`;
+                document.getElementById('carb-result').textContent = `${data.carbCalories.toFixed(2)} kcal (${data.carbGrams.toFixed(2)} กรัม)`;
+                document.getElementById('protein-result').textContent = `${data.proteinCalories.toFixed(2)} kcal (${data.proteinGrams.toFixed(2)} กรัม)`;
+                document.getElementById('fat-result').textContent = `${data.fatCalories.toFixed(2)} kcal (${data.fatGrams.toFixed(2)} กรัม)`;
+                document.getElementById('rice-scoops').textContent = data.carbGrams.toFixed(2); // Update to show calculated grams
+                document.getElementById('carb-grams-adv').textContent = data.carbGrams.toFixed(2);
+                
+                // This function now uses a static table
+                populateFoodSuggestions();
+
+                calculatorForm.classList.add('hidden');
+                resultsCard.classList.remove('hidden');
+                resultsCard.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            // --- Food Search and Selection Logic ---
+            function handleFoodSearch(e) {
+                const query = e.target.value.toLowerCase();
+                if (query.length < 1) {
+                    searchSuggestionsContainer.innerHTML = '';
+                    return;
+                }
+                const results = foodDatabase.filter(food => food.name.toLowerCase().includes(query));
+                
+                searchSuggestionsContainer.innerHTML = '';
+                if (results.length > 0) {
+                    results.forEach(food => {
+                        const div = document.createElement('div');
+                        div.className = 'p-3 hover:bg-gray-100 cursor-pointer border-b last:border-b-0';
+                        div.textContent = food.name;
+                        div.dataset.foodId = food.id;
+                        div.addEventListener('click', () => selectFood(food));
+                        searchSuggestionsContainer.appendChild(div);
+                    });
+                } else {
+                    searchSuggestionsContainer.innerHTML = '<p class="p-3 text-gray-500">ไม่พบอาหารที่ค้นหา</p>';
+                }
+            }
+
+            function selectFood(food) {
+                currentSelectedFood = food;
+                document.getElementById('food-image').src = food.image;
+                document.getElementById('food-name').textContent = food.name;
+                document.getElementById('nutrition-info').innerHTML = `
+                    พลังงาน: ${food.calories} kcal | คาร์บ: ${food.carbs} ก. | โปรตีน: ${food.protein} ก. | ไขมัน: ${food.fat} ก.
+                `;
+                selectedFoodDetails.classList.remove('hidden');
+                searchSuggestionsContainer.innerHTML = '';
+                foodSearchInput.value = '';
+            }
+
+            function handleAddFood() {
+                if (!currentSelectedFood) return;
+                
+                const existingRow = document.querySelector(`tr[data-food-id="${currentSelectedFood.id}"]`);
+                if (existingRow) {
+                    // If food already exists, just increase quantity
+                    const quantityEl = existingRow.querySelector('.quantity');
+                    quantityEl.textContent = parseInt(quantityEl.textContent) + 1;
+                } else {
+                    // Add new row to the table
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50';
+                    row.dataset.foodId = currentSelectedFood.id;
+                    row.dataset.calories = currentSelectedFood.calories;
+                    row.innerHTML = `
+                        <td class="p-3 flex items-center gap-2">
+                            <img src="${currentSelectedFood.image}" class="w-10 h-10 rounded object-cover" onerror="this.onerror=null;this.src='https://placehold.co/40x40/cccccc/ffffff?text=Err';">
+                            <span>${currentSelectedFood.name}</span>
+                        </td>
+                        <td class="p-3 text-center">${currentSelectedFood.calories} kcal</td>
+                        <td class="p-3 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <button class="quantity-btn" data-action="decrease">-</button>
+                                <span class="quantity font-bold">1</span>
+                                <button class="quantity-btn" data-action="increase">+</button>
+                            </div>
+                        </td>
+                        <td class="p-3 text-center">
+                            <button class="delete-btn text-red-500 hover:text-red-700"><i class="fa fa-trash"></i></button>
+                        </td>
+                    `;
+                    selectedFoodTbody.appendChild(row);
+                }
+                
+                selectedFoodTableContainer.classList.remove('hidden');
+                selectedFoodDetails.classList.add('hidden');
+                currentSelectedFood = null;
+                updateTotalCalories();
+            }
+
+            function handleTableActions(e) {
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const row = target.closest('tr');
+                if (target.classList.contains('quantity-btn')) {
+                    const quantityEl = row.querySelector('.quantity');
+                    let quantity = parseInt(quantityEl.textContent);
+                    const action = target.dataset.action;
+                    if (action === 'increase') {
+                        quantity++;
+                    } else if (action === 'decrease' && quantity > 1) {
+                        quantity--;
+                    }
+                    quantityEl.textContent = quantity;
+                } else if (target.classList.contains('delete-btn')) {
+                    row.remove();
+                     if (selectedFoodTbody.rows.length === 0) {
+                        selectedFoodTableContainer.classList.add('hidden');
+                    }
+                }
+                updateTotalCalories();
+            }
+
+            function updateTotalCalories() {
+                let total = 0;
+                const rows = selectedFoodTbody.querySelectorAll('tr');
+                rows.forEach(row => {
+                    const calories = parseFloat(row.dataset.calories);
+                    const quantity = parseInt(row.querySelector('.quantity').textContent);
+                    total += calories * quantity;
+                });
+                document.getElementById('total-calories').textContent = `${total.toFixed(0)} kcal`;
+            }
+            
+            // --- Utility Functions ---
+            function resetCalculator() {
+                resultsCard.classList.add('hidden');
+                calculatorForm.classList.remove('hidden');
+                // Reset food selection
+                selectedFoodDetails.classList.add('hidden');
+                selectedFoodTableContainer.classList.add('hidden');
+                selectedFoodTbody.innerHTML = '';
+                updateTotalCalories();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            // UPDATED FUNCTION
+            function populateFoodSuggestions() {
+                const tbody = document.getElementById('food-suggestions');
+                tbody.innerHTML = ''; // Clear previous results
+
+                const foodPortions = [
+                    { category: '🍚 ข้าว-แป้ง', amount: '6', unit: 'ทัพพี' },
+                    { category: '� ผัก', amount: '6', unit: 'ทัพพี' },
+                    { category: '🍓 ผลไม้', amount: '3', unit: 'ส่วน' },
+                    { category: '🥩 เนื้อสัตว์', amount: '56', unit: 'ช้อนกินข้าว' },
+                    { category: '🥛 นม', amount: '1', unit: 'แก้ว' },
+                    { category: '🧈 ไขมัน', amount: '14', unit: 'ช้อนชา' },
+                    { category: '🍬 น้ำตาล', amount: 'ใช้แต่น้อย', unit: 'เท่าที่จำเป็น' },
+                    { category: '💧 น้ำ', amount: '8', unit: 'แก้ว/วัน' }
+                ];
+
+                foodPortions.forEach(item => {
+                    const row = `
+                        <tr class="hover:bg-gray-50">
+                            <td class="p-3">${item.category}</td>
+                            <td class="p-3 text-center font-medium">${item.amount}</td>
+                            <td class="p-3">${item.unit}</td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            }
+
+            function captureAndDownload() {
+                const resultsContent = document.getElementById('results-card'); // Capture the whole card
+                const fullname = document.getElementById('display-fullname').textContent;
+                loadingIndicator.classList.remove('hidden');
+                loadingIndicator.classList.add('flex');
+                saveImageBtn.disabled = true;
+
+                html2canvas(resultsContent, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
+                    .then(canvas => {
+                        const link = document.createElement('a');
+                        link.download = `TDEE_Results_${fullname.replace(/ /g, '_')}.png`;
+                        link.href = canvas.toDataURL('image/png');
+                        link.click();
+                    })
+                    .catch(err => {
+                        console.error("Oops, something went wrong!", err);
+                        alert("ไม่สามารถบันทึกรูปภาพได้ กรุณาลองใหม่อีกครั้ง");
+                    })
+                    .finally(() => {
+                        loadingIndicator.classList.add('hidden');
+                        loadingIndicator.classList.remove('flex');
+                        saveImageBtn.disabled = false;
+                    });
+            }
+        });
+    </script>
+</body>
+</html>
